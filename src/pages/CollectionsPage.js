@@ -1,3 +1,4 @@
+import artworkMeta from "../data/artworkMeta";
 import { useParams, useNavigate } from "react-router-dom";
 import { useMemo, useState } from "react";
 
@@ -5,7 +6,7 @@ import { useMemo, useState } from "react";
 const allCollectionsContext = require.context(
   "../assets/images/collections",
   true,
-  /\.(jpg|jpeg|png)$/i
+   /\.(jpg|jpeg|png|webp)$/i
 );
 
 function CollectionsPage() {
@@ -13,42 +14,58 @@ function CollectionsPage() {
   const navigate = useNavigate();
   const [activeImage, setActiveImage] = useState(null);
 
-  // 🔑 Normalize slug (VERY IMPORTANT)
-  const normalizedSlug = slug.trim().toLowerCase();
 
-  // ✅ Safely resolve images
-  const images = useMemo(() => {
-    return allCollectionsContext
-      .keys()
-      .filter((path) => {
-        // path example: "./prasoon-chandra-poddar/Closing eye - ₹118300.jpg"
-        const folder = path.split("/")[1];
-        return folder === normalizedSlug;
-      })
-      .map((path) => {
-        const fileName = path.split("/").pop();
-        return {
-          src: allCollectionsContext(path),
-          name: fileName.replace(/\.(jpg|jpeg|png)$/i, ""),
-        };
-      });
-  }, [normalizedSlug]);
+const images = useMemo(() => {
+  if (!slug) return [];
+
+  return allCollectionsContext
+    .keys()
+    .filter((path) => {
+      const folder = path.split("/")[1];
+      return folder === slug;
+    })
+    .map((path) => {
+      const fileName = path.split("/").pop();
+      const rawName = fileName.replace(/\.(jpg|jpeg|png)$/i, "");
+
+const isSold = rawName.endsWith("-sold");
+
+let titlePart = rawName;
+let pricePart = "";
+
+if (isSold) {
+  titlePart = rawName.replace("-sold", "");
+} else {
+  const parts = rawName.split("-₹");
+  titlePart = parts[0];
+  pricePart = parts[1] ? `₹${parts[1]}` : "";
+}
+
+return {
+  src: allCollectionsContext(path),
+  title: titlePart.replace(/-/g, " "),
+  price: pricePart,
+  sold: isSold,
+};
+    });
+}, [slug]);
+  
 
   return (
     <div className="min-h-screen bg-black text-white px-10 py-8 relative">
-      
+
       {/* Back */}
       <button
         onClick={() => navigate(-1)}
-        className="mb-6 text-gray-400 hover:text-white"
+        className="mb-6 text-gray-400 hover:text-white transition"
       >
         ← Back
       </button>
 
       {/* Title */}
       <h1 className="text-3xl font-semibold mb-10 capitalize">
-        {normalizedSlug.replace(/-/g, " ")}
-      </h1>
+  {slug.replace(/-/g, " ")}
+</h1>
 
       {/* Empty state */}
       {images.length === 0 && (
@@ -58,21 +75,37 @@ function CollectionsPage() {
       )}
 
       {/* Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-8">
+      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-10">
         {images.map((img, index) => (
           <div
             key={index}
-            className="cursor-pointer group"
+            className="cursor-pointer group transform transition-all duration-500 hover:-translate-y-2 hover:shadow-2xl hover:shadow-black/40 opacity-0 animate-fadeIn"
+            style={{ animationDelay: `${index * 100}ms`, animationFillMode: "forwards" }}
             onClick={() => setActiveImage(img)}
           >
-            <img
-              src={img.src}
-              alt={img.name}
-              className="w-full h-64 object-cover rounded-xl group-hover:opacity-80 transition"
-            />
-            <p className="mt-3 text-sm text-gray-300">
-              {img.name}
-            </p>
+            <div className="overflow-hidden rounded-xl">
+              <img
+                src={img.src}
+                alt={img.title}
+                className="w-full h-64 object-cover rounded-xl transition-transform duration-700 group-hover:scale-110"
+              />
+            </div>
+
+            <div className="mt-4 text-center">
+  <h3 className="text-sm text-gray-200 font-medium tracking-wide capitalize">
+    {img.title}
+  </h3>
+
+  {img.sold ? (
+  <p className="text-yellow-400 font-bold uppercase tracking-wider mt-1">
+    Sold
+  </p>
+) : (
+  <p className="text-yellow-400 font-semibold mt-1">
+    {img.price}
+  </p>
+)}
+</div>
           </div>
         ))}
       </div>
@@ -80,7 +113,7 @@ function CollectionsPage() {
       {/* MODAL */}
       {activeImage && (
         <div
-          className="fixed inset-0 bg-black/90 flex items-center justify-center z-50"
+          className="fixed inset-0 bg-black/90 flex items-center justify-center z-50 backdrop-blur-sm"
           onClick={() => setActiveImage(null)}
         >
           <div
@@ -88,24 +121,57 @@ function CollectionsPage() {
             onClick={(e) => e.stopPropagation()}
           >
             <button
-              className="text-gray-400 mb-4 hover:text-white"
-              onClick={() => setActiveImage(null)}
-            >
-              ✕ Close
-            </button>
+  className="absolute top-6 left-6 text-gray-300 hover:text-white transition text-lg font-medium"
+  onClick={() => setActiveImage(null)}
+>
+  ✕ Close
+</button>
 
             <img
               src={activeImage.src}
-              alt={activeImage.name}
-              className="w-full max-h-[80vh] object-contain"
+              alt={activeImage.title}
+              className="w-full max-h-[80vh] object-contain transition-all duration-500"
             />
 
-            <p className="mt-4 text-center text-gray-300">
-              {activeImage.name}
-            </p>
+            <div className="mt-6 text-center">
+  <h2 className="text-xl font-semibold capitalize">
+    {activeImage.title}
+  </h2>
+
+  {activeImage.sold ? (
+  <p className="text-yellow-400 font-bold uppercase tracking-wider mt-2">
+    Sold
+  </p>
+) : (
+  <p className="text-yellow-400 font-semibold mt-2">
+    {activeImage.price}
+  </p>
+)}
+
+  <p className="text-gray-300 mt-4 max-w-2xl mx-auto text-sm leading-relaxed">
+    {artworkMeta[slug]?.[
+      activeImage.title.toLowerCase().replace(/ /g, "-")
+    ]}
+  </p>
+</div>
           </div>
         </div>
       )}
+
+      {/* Fade In Animation */}
+      <style>
+        {`
+          @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+          }
+
+          .animate-fadeIn {
+            animation: fadeIn 0.8s ease forwards;
+          }
+        `}
+      </style>
+
     </div>
   );
 }

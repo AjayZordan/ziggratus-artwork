@@ -37,36 +37,83 @@ const artistTypes = [
     description:
       "Sculptures transform materials into powerful three-dimensional art forms that occupy real space.",
   },
+
+  {
+  label: "Photography",
+  slug: "photography",
+  image: require("../assets/images/artist-types/photography.jpg"),
+  description:
+    "Photography captures reality, emotion and perspective through the lens, transforming moments into timeless visual stories.",
+},
+
+{
+  label: "Prints",
+  slug: "prints",
+  image: require("../assets/images/artist-types/prints.webp"),
+  description:
+    "Print artworks bring reproducible artistic expressions through curated graphic compositions and modern print techniques.",
+},
 ];
 
 export default function ArtistTypeScrollPage() {
   const navigate = useNavigate();
   const [activeIndex, setActiveIndex] = useState(0);
 
-  useEffect(() => {
-    const onWheel = (e) => {
-      if (e.deltaY > 0) {
-        setActiveIndex((i) => Math.min(i + 1, artistTypes.length - 1));
-      } else {
-        setActiveIndex((i) => Math.max(i - 1, 0));
-      }
-    };
+  const nextArtist = () => {
+  setActiveIndex((i) => Math.min(i + 1, artistTypes.length - 1));
+};
 
-    window.addEventListener("wheel", onWheel, { passive: true });
-    return () => window.removeEventListener("wheel", onWheel);
-  }, []);
+const prevArtist = () => {
+  setActiveIndex((i) => Math.max(i - 1, 0));
+};
+
+  useEffect(() => {
+  const onWheel = (e) => {
+    if (e.deltaY > 0) {
+      setActiveIndex((i) =>
+        Math.min(i + 1, artistTypes.length - 1)
+      );
+    } else {
+      setActiveIndex((i) =>
+        Math.max(i - 1, 0)
+      );
+    }
+  };
+
+  const onKeyDown = (e) => {
+    if (e.key === "ArrowRight") {
+      setActiveIndex((i) =>
+        Math.min(i + 1, artistTypes.length - 1)
+      );
+    }
+
+    if (e.key === "ArrowLeft") {
+      setActiveIndex((i) =>
+        Math.max(i - 1, 0)
+      );
+    }
+  };
+
+  window.addEventListener("wheel", onWheel);
+  window.addEventListener("keydown", onKeyDown);
+
+  return () => {
+    window.removeEventListener("wheel", onWheel);
+    window.removeEventListener("keydown", onKeyDown);
+  };
+}, []);
 
   return (
     <div className="relative w-screen h-screen overflow-hidden bg-black text-white">
 
       {/* BACKGROUND */}
-      <div className="absolute inset-0">
+      <div className="absolute inset-0 overflow-hidden">
         <img
           src={artistTypes[activeIndex].image}
           alt="background"
-          className="w-full h-full object-cover"
+          className="w-full h-full object-cover transition-transform duration-[8000ms] ease-in-out scale-105"
         />
-        <div className="absolute inset-0 bg-black/60" />
+        <div className="absolute inset-0 bg-black/60 pointer-events-none" />
       </div>
 
       {/* LOGO – TOP LEFT */}
@@ -85,7 +132,13 @@ export default function ArtistTypeScrollPage() {
         </div>
 
         {/* CENTER – CIRCLES */}
-        <div className="relative flex items-center justify-center">
+        <div className="
+  relative 
+  flex items-end justify-center 
+  mt-auto mb-16
+  lg:items-center lg:justify-center 
+  lg:mt-0 lg:mb-0
+">
           <div className="relative w-full h-[500px]">
             {artistTypes.map((type, index) => {
               const offset = index - activeIndex;
@@ -93,6 +146,7 @@ export default function ArtistTypeScrollPage() {
               const y = Math.abs(offset) * 80;
               const scale = offset === 0 ? 1 : 0.7;
               const opacity = Math.abs(offset) > 2 ? 0 : 1;
+              const isActive = offset === 0;
 
               return (
                 <div
@@ -107,7 +161,13 @@ export default function ArtistTypeScrollPage() {
                     zIndex: 10 - Math.abs(offset),
                   }}
                 >
-                  <div className="w-28 h-28 rounded-full overflow-hidden shadow-xl hover:scale-110 transition-transform">
+                  <div
+                    className={`w-28 h-28 rounded-full overflow-hidden shadow-xl transition-all duration-500 ${
+                      isActive
+                        ? "ring-4 ring-yellow-400 shadow-yellow-400/40"
+                        : ""
+                    }`}
+                  >
                     <img
                       src={type.image}
                       alt={type.label}
@@ -126,7 +186,7 @@ export default function ArtistTypeScrollPage() {
 
         {/* RIGHT PANEL */}
         <div className="flex flex-col justify-center gap-4 text-right">
-          <h2 className="text-2xl font-semibold">
+          <h2 className="text-3xl font-bold tracking-wide">
             {artistTypes[activeIndex].label}
           </h2>
           <p className="text-sm text-gray-300 leading-relaxed">
@@ -135,6 +195,38 @@ export default function ArtistTypeScrollPage() {
         </div>
 
       </div>
+
+      {/* COUNTER + ARROWS */}
+<div className="absolute bottom-10 right-10 z-50 flex flex-col items-center gap-3">
+
+  {/* Number */}
+  <div className="text-sm tracking-widest text-white">
+    {String(activeIndex + 1).padStart(2, "0")} / {String(artistTypes.length).padStart(2, "0")}
+  </div>
+
+  {/* Arrows */}
+  <div className="flex gap-4">
+
+    <button
+      onClick={prevArtist}
+      disabled={activeIndex === 0}
+      className="w-9 h-9 flex items-center justify-center border border-white/40 rounded-full text-white hover:bg-white hover:text-black transition disabled:opacity-30 disabled:cursor-not-allowed"
+    >
+      ←
+    </button>
+
+    <button
+      onClick={nextArtist}
+      disabled={activeIndex === artistTypes.length - 1}
+      className="w-9 h-9 flex items-center justify-center border border-white/40 rounded-full text-white hover:bg-white hover:text-black transition disabled:opacity-30 disabled:cursor-not-allowed"
+    >
+      →
+    </button>
+
+  </div>
+
+</div>
+
     </div>
   );
 }
