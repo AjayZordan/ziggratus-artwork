@@ -61,30 +61,28 @@ const prevArtist = useCallback(() => {
   // ----------------------------
   // 📱 Touch Swipe Handling
   // ----------------------------
-  const [touchStartY, setTouchStartY] = useState(null);
+  const [touchStartX, setTouchStartX] = useState(null);
 
-  const handleTouchStart = (e) => {
-    setTouchStartY(e.touches[0].clientY);
-  };
+const handleTouchStart = (e) => {
+  setTouchStartX(e.touches[0].clientX);
+};
 
-  const handleTouchEnd = (e) => {
-    if (!touchStartY) return;
+const handleTouchEnd = (e) => {
+  if (!touchStartX) return;
 
-    const touchEndY = e.changedTouches[0].clientY;
-    const diff = touchStartY - touchEndY;
+  const touchEndX = e.changedTouches[0].clientX;
+  const diff = touchStartX - touchEndX;
 
-    if (Math.abs(diff) > 50) {
-      if (diff > 0) {
-        setActiveIndex((prev) =>
-          Math.min(prev + 1, artists.length - 1)
-        );
-      } else {
-        setActiveIndex((prev) => Math.max(prev - 1, 0));
-      }
+  if (Math.abs(diff) > 70) {
+    if (diff > 0) {
+      nextArtist();   // swipe left → next
+    } else {
+      prevArtist();   // swipe right → previous
     }
+  }
 
-    setTouchStartY(null);
-  };
+  setTouchStartX(null);
+};
 
   useEffect(() => {
     setActiveIndex(0);
@@ -168,9 +166,14 @@ const bullets = activeArtist?.bio
   px-6 lg:px-14">
 
         {/* LEFT */}
-        <div className="flex flex-col justify-center gap-3 
-  text-center lg:text-left 
-  mt-20 lg:mt-0">
+        <div className="
+flex flex-col 
+justify-center 
+gap-3 
+text-center lg:text-left 
+mt-32 lg:mt-0
+px-6 lg:px-0
+">
           <h1 className="text-3xl font-semibold transition-all duration-500">
             {activeArtist.name}
           </h1>
@@ -233,15 +236,16 @@ const bullets = activeArtist?.bio
         </div>
 
         {/* RIGHT */}
-        <div className="
+   <div className="
   flex flex-col 
-  justify-center 
+  justify-start lg:justify-center
   gap-4 
   text-sm 
   text-gray-200 
   transition-all duration-500
   text-center lg:text-right
-  mt-10 lg:mt-0
+  mt-4 lg:mt-0
+  mb-10 lg:mb-0
 ">
           <h3 className="text-lg font-medium mb-2">
             About the Artist

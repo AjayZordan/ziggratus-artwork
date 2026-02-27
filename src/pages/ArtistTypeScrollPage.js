@@ -14,7 +14,7 @@ const artistTypes = [
     slug: "digital",
     image: digitalImg,
     description:
-      "Digital artists use modern tools and technology to create expressive artworks that blend imagination with innovation.",
+      "Digital artists create modern visual experiences using innovative technology.",
   },
   {
     label: "Drawings",
@@ -51,13 +51,15 @@ const artistTypes = [
   slug: "prints",
   image: require("../assets/images/artist-types/prints.webp"),
   description:
-    "Print artworks bring reproducible artistic expressions through curated graphic compositions and modern print techniques.",
+    "Printmakers transform original artworks into refined collectible editions.",
 },
 ];
 
 export default function ArtistTypeScrollPage() {
   const navigate = useNavigate();
+
   const [activeIndex, setActiveIndex] = useState(0);
+  const [touchStartX, setTouchStartX] = useState(null);
 
   const nextArtist = () => {
   setActiveIndex((i) => Math.min(i + 1, artistTypes.length - 1));
@@ -65,6 +67,28 @@ export default function ArtistTypeScrollPage() {
 
 const prevArtist = () => {
   setActiveIndex((i) => Math.max(i - 1, 0));
+};
+
+const handleTouchStart = (e) => {
+  setTouchStartX(e.touches[0].clientX);
+};
+
+const handleTouchEnd = (e) => {
+  if (!touchStartX) return;
+
+  const touchEndX = e.changedTouches[0].clientX;
+  const diff = touchStartX - touchEndX;
+
+  // Swipe threshold
+  if (Math.abs(diff) > 70) {
+    if (diff > 0) {
+      nextArtist();   // swipe left → next
+    } else {
+      prevArtist();   // swipe right → previous
+    }
+  }
+
+  setTouchStartX(null);
 };
 
   useEffect(() => {
@@ -104,7 +128,11 @@ const prevArtist = () => {
 }, []);
 
   return (
-    <div className="relative w-screen h-screen overflow-hidden bg-black text-white">
+    <div
+  className="relative w-screen h-screen overflow-hidden bg-black text-white"
+  onTouchStart={handleTouchStart}
+  onTouchEnd={handleTouchEnd}
+>
 
       {/* BACKGROUND */}
       <div className="absolute inset-0 overflow-hidden">
@@ -185,13 +213,22 @@ const prevArtist = () => {
         </div>
 
         {/* RIGHT PANEL */}
-        <div className="flex flex-col justify-center gap-4 text-right">
+    <div className="
+flex flex-col 
+justify-start lg:justify-center
+gap-4 
+text-left lg:text-right 
+mt-16 lg:mt-0
+px-8 lg:px-0
+w-full
+items-start
+">
           <h2 className="text-3xl font-bold tracking-wide">
             {artistTypes[activeIndex].label}
           </h2>
-          <p className="text-sm text-gray-300 leading-relaxed">
-            {artistTypes[activeIndex].description}
-          </p>
+          <p className="text-sm text-gray-300 leading-relaxed w-full">
+  {artistTypes[activeIndex].description}
+</p>
         </div>
 
       </div>
